@@ -1,7 +1,7 @@
 {
-  "image": "244531986313.dkr.ecr.eu-central-1.amazonaws.com/saver:b543342@sha256:2bb4255d1477046c8042e9973482a02e0d66b35ce31d86287a58342e990c0efa",
-  "sha": "b543342fa06b0ef415950745fddfff5a85f9d80d",
-  "tag": "b543342",
-  "digest": "2bb4255d1477046c8042e9973482a02e0d66b35ce31d86287a58342e990c0efa",
+  "image": "244531986313.dkr.ecr.eu-central-1.amazonaws.com/saver:c637efb@sha256:ec4084cd8554be04b13473f4a37314905be94b9408420c5c2e85042ef6916024",
+  "sha": "c637efbc482cbf6cdb8b43da636f3fe614122021",
+  "tag": "c637efb",
+  "digest": "ec4084cd8554be04b13473f4a37314905be94b9408420c5c2e85042ef6916024",
   "port": 4537
 }
