@@ -1,0 +1,86 @@
+name: Record the image versions running in aws-prod
+
+# Runs make all_files, which reads the aws-prod snapshot from Kosli and writes
+# the json and .env files naming each image's sha, tag and digest, then opens
+# a pull-request with any change. The cyber-dojo Kosli org is private, so the
+# read needs credentials; this workflow gets them through GitHub OIDC.
+
+on:
+  workflow_dispatch:
+
+env:
+  KOSLI_ORG:  ${{ vars.KOSLI_ORG }}    # cyber-dojo
+  KOSLI_HOST: ${{ vars.KOSLI_HOST }}   # Comma-separated. The credentials step gets a token for each host.
+
+jobs:
+
+  record:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          # Every commit, as the next release follows the highest one in history.
+          fetch-depth: 0
+
+      - name: Setup Kosli CLI
+        uses: kosli-dev/setup-cli-action@v5
+        with:
+          version: ${{ vars.KOSLI_CLI_VERSION }}
+
+      - name: Get Kosli credentials
+        uses: cyber-dojo/kosli-credentials@main
+        with:
+          kosli_service_account: ${{ vars.KOSLI_SERVICE_ACCOUNT }}
+
+      - name: Make all files
+        run:
+          make all_files
+
+      - name: Find whether any file changed
+        id: diff
+        run: |
+          if [ -z "$(git status --porcelain)" ]; then
+            echo "changed=false" >> "${GITHUB_OUTPUT}"
+            echo "Every file already names the images running in aws-prod." >> "${GITHUB_STEP_SUMMARY}"
+          else
+            echo "changed=true" >> "${GITHUB_OUTPUT}"
+            git status --porcelain >> "${GITHUB_STEP_SUMMARY}"
+          fi
+
+      # main.yml publishes :<release> and :latest only when the first line of
+      # HEAD's commit message starts [RELEASE=x.y.z]. So the commit and the
+      # pull-request title both carry the next release, and the pull-request
+      # must be squash- or rebase-merged: a merge commit's first line has none.
+      - name: Commit to a new branch
+        if: steps.diff.outputs.changed == 'true'
+        id: branch
+        run: |
+          RELEASE="$(git log --format=%s HEAD | bin/echo_next_release.sh)"
+          SUBJECT="[RELEASE=${RELEASE}] Record the image versions running in aws-prod"
+          BRANCH_NAME="record-aws-prod-versions-${RELEASE}-${GITHUB_RUN_ID}"
+          echo "name=${BRANCH_NAME}" >> "${GITHUB_OUTPUT}"
+          echo "subject=${SUBJECT}"  >> "${GITHUB_OUTPUT}"
+          git checkout -b "${BRANCH_NAME}"
+          git config --global user.name "${{ github.actor }}"
+          git config --global user.email "${{ github.event.sender.login }}@users.noreply.github.com"
+          git add --all
+          git commit --message "${SUBJECT}"
+          git push --set-upstream origin "${BRANCH_NAME}"
+
+      - name: Create pull request
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          # A pull-request opened with GITHUB_TOKEN triggers no workflows, so
+          # this uses the org's PR-creating token, as other cyber-dojo repos do.
+          GH_TOKEN: ${{ secrets.BASE_IMAGE_UPGRADE }}
+          BRANCH_NAME: ${{ steps.branch.outputs.name }}
+          SUBJECT: ${{ steps.branch.outputs.subject }}
+        run:
+          gh pr create
+            --base main
+            --head "${BRANCH_NAME}"
+            --title "${SUBJECT}"
+            --body 'Created by the record-aws-prod-versions workflow. Squash- or rebase-merge it, so main.yml sees the RELEASE and tags :latest.'

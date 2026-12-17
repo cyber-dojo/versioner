@@ -13,6 +13,9 @@ all_files: json_files dot_env_file dot_env_md_file
 service_image_tests:
 	@${PWD}/test/service_image_tests.sh
 
+next_release_tests:
+	@${PWD}/test/echo_next_release_test.sh
+
 build_image:
 	@${PWD}/bin/build_image.sh
 
