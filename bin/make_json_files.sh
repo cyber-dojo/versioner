@@ -12,7 +12,10 @@ exit_non_zero_unless_installed kosli docker jq
 
 echo Taking snapshot of aws-prod Environment...
 KOSLI_AWS_PROD=aws-prod
-SNAPSHOT="$(kosli get snapshot "${KOSLI_AWS_PROD}" --org=cyber-dojo --api-token=dummy-unused --output=json)"
+# The cyber-dojo Kosli org is private, so this read needs a real token. The
+# CLI takes it from KOSLI_API_TOKEN: in CI the OIDC credentials step sets it.
+: "${KOSLI_API_TOKEN:?KOSLI_API_TOKEN must be set to a Kosli API token for the cyber-dojo org}"
+SNAPSHOT="$(kosli get snapshot "${KOSLI_AWS_PROD}" --org=cyber-dojo --output=json)"
 
 create_json_files_for_all_micro_services()
 {

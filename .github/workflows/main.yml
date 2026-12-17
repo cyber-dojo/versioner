@@ -70,6 +70,7 @@ jobs:
 
       - name: Test, build and push the amd64 image
         run: |
+          make next_release_tests
           make service_image_tests
           make build_image
           make push_platform_image arch=amd64

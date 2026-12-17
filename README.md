@@ -5,10 +5,12 @@
 To create a new versioner image, after there's been a deployment of one or more microservices in 
 [aws-prod](https://app.kosli.com/cyber-dojo/environments/aws-prod/snapshots/)
 (eg runner, saver, web, languages-start-points, etc), simply:
-- `make all_files`
-- `git add .`
-- `git commit -m "[RELEASE=0.1.424] Patch level updates"` (assuming 0.1.423 was the current latest)
-- `git push`
+- run the [record-aws-prod-versions](https://github.com/cyber-dojo/versioner/actions/workflows/record-aws-prod-versions.yml) workflow
+- it opens a pull-request titled `[RELEASE=x.y.z] ...`, the release after the highest one in history
+- squash- or rebase-merge it (a merge commit loses the RELEASE, so the image is not tagged `:latest`)
+
+The workflow runs `make all_files`, which reads the aws-prod snapshot from the private
+cyber-dojo Kosli org. To run it locally, first `export KOSLI_API_TOKEN=<your Kosli API key>`.
 
 
 The `entrypoint` for a `cyberdojo/versioner` docker image simply prints a self-consistent, working set of 
